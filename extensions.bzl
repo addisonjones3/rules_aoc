@@ -1,4 +1,5 @@
-load("//aoc:defs.bzl", "input_repo")
+load("//aoc:defs.bzl", "day_input", "input_repo")
+load("//aoc/private:input.bzl", "selected_years", "spoke_name")
 
 input_hub = tag_class(
     attrs = {
@@ -20,8 +21,18 @@ def _aoc_puzzle_input_impl(module_ctx):
         for hub in mod.tags.input_hub:
             hub_name = hub.hub_name
             hub_names.append(hub_name)
-            aoc_cookie = module_ctx.read(hub.cookie_file)
-            input_repo(name = hub_name, auth = aoc_cookie, use_years = hub.use_years)
+
+            # Declaring a repo costs nothing. Each one is fetched only when a
+            # build reaches it through the hub.
+            for year, day_count in selected_years(hub.use_years).items():
+                for day in range(1, day_count + 1):
+                    day_input(
+                        name = spoke_name(hub_name, year, day),
+                        cookie_file = hub.cookie_file,
+                        year = year,
+                        day = day,
+                    )
+            input_repo(name = hub_name, hub_name = hub_name, use_years = hub.use_years)
 
     return module_ctx.extension_metadata(
         root_module_direct_deps = hub_names,
